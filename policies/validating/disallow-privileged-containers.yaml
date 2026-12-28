@@ -1,0 +1,42 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-privileged-containers
+  annotations:
+    policies.kyverno.io/title: Bloquear contenedores privilegiados
+    policies.kyverno.io/category: Seguridad de Pods
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Ningún contenedor puede ejecutarse con securityContext.privileged: true,
+      ya que concede acceso prácticamente total al nodo anfitrión.
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: ['CREATE', 'UPDATE']
+        resources: ['pods']
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+        - statefulsets
+        - daemonsets
+        - jobs
+        - cronjobs
+        - replicasets
+  validations:
+    - expression: >-
+        !object.spec.containers.exists(c,
+          c.?securityContext.?privileged.orValue(false) == true)
+      message: "No se permiten contenedores con securityContext.privileged: true."
+    - expression: >-
+        !object.spec.?initContainers.orValue([]).exists(c,
+          c.?securityContext.?privileged.orValue(false) == true)
+      message: "No se permiten initContainers con securityContext.privileged: true."
+    - expression: >-
+        !object.spec.?ephemeralContainers.orValue([]).exists(c,
+          c.?securityContext.?privileged.orValue(false) == true)
+      message: "No se permiten ephemeralContainers con securityContext.privileged: true."

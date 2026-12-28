@@ -1,0 +1,44 @@
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: default-deny-networkpolicy
+  annotations:
+    policies.kyverno.io/title: NetworkPolicy por defecto en cada Namespace
+    policies.kyverno.io/category: Seguridad de red
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      Genera una NetworkPolicy default-deny al crear un nuevo Namespace,
+      bloqueando todo el tráfico de ingreso y egreso hasta que se definan
+      reglas explícitas.
+spec:
+  evaluation:
+    synchronize:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: ['CREATE']
+        resources: ['namespaces']
+  matchConditions:
+    - name: excluir-namespaces-del-sistema
+      expression: >-
+        !object.metadata.name.startsWith('kube-') &&
+        object.metadata.name != 'kyverno'
+  variables:
+    - name: nsName
+      expression: 'object.metadata.name'
+  generate:
+    - template:
+        interpolate: cel
+        value: |
+          apiVersion: networking.k8s.io/v1
+          kind: NetworkPolicy
+          metadata:
+            name: default-deny-all
+            namespace: (( variables.nsName ))
+          spec:
+            podSelector: {}
+            policyTypes:
+              - Ingress
+              - Egress

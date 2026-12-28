@@ -1,0 +1,7 @@
+# Namespace nuevo que dispara la GeneratingPolicy default-deny-networkpolicy.
+# Resultado esperado: tras crearlo, Kyverno genera una NetworkPolicy
+# 'default-deny-all' dentro de este Namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: equipo-pagos

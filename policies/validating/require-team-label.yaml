@@ -1,0 +1,23 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-team-label
+  annotations:
+    policies.kyverno.io/title: Exigir label team en Pods
+    policies.kyverno.io/category: Buenas prácticas
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/description: >-
+      Todo Pod debe declarar el label "team" para permitir trazabilidad de
+      propiedad y asignación de costos.
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: ['CREATE', 'UPDATE']
+        resources: ['pods']
+  validations:
+    - expression: "'team' in object.metadata.?labels.orValue({})"
+      message: "El Pod debe incluir el label 'team'."

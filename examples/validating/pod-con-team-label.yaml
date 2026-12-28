@@ -1,0 +1,13 @@
+# Pod que CUMPLE la política require-team-label (incluye el label 'team').
+# Resultado esperado: el Admission Controller admite la creación.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-con-team
+  namespace: default
+  labels:
+    team: plataforma
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27

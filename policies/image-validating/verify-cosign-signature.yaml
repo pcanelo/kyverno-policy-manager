@@ -1,0 +1,65 @@
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-cosign-signature
+  annotations:
+    policies.kyverno.io/title: Verificar firma de imagen con Cosign
+    policies.kyverno.io/category: Cadena de suministro
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Exige que las imágenes de un registro determinado estén firmadas con la
+      clave pública Cosign indicada antes de admitir el Pod.
+spec:
+  validationActions:
+    - Deny
+  webhookConfiguration:
+    timeoutSeconds: 15
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['']
+        apiVersions: ['v1']
+        operations: ['CREATE', 'UPDATE']
+        resources: ['pods']
+  matchImageReferences:
+    # Ajuste el glob al registro de su organización.
+    - glob: 'ghcr.io/mi-organizacion/*'
+  attestors:
+    - name: cosign
+      cosign:
+        key:
+          # Reemplace por la clave pública Cosign de su organización.
+          data: |
+            -----BEGIN PUBLIC KEY-----
+            MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE6QsNef3SKYhJVYSVj+ZfbPwJd0pv
+            DLYNHXITZkhIzfE+apcxDjCCkDPcJ3A3zvhPATYOIsCxYPch7Q2JdJLsDQ==
+            -----END PUBLIC KEY-----
+  validations:
+    - expression: >-
+        images.containers.map(image,
+          verifyImageSignatures(image, [attestors.cosign])).all(e, e > 0)
+      message: "La imagen no supera la verificación de firma Cosign."
+
+# ---------------------------------------------------------------------------
+# ALTERNATIVA: Cosign keyless (OIDC) para pipelines de CI/CD.
+# Descomente y ajuste identities/issuer a su flujo real.
+# ---------------------------------------------------------------------------
+#   attestors:
+#     - name: cosign
+#       cosign:
+#         keyless:
+#           identities:
+#             - subject: 'https://github.com/mi-organizacion/mi-repo/.github/workflows/*'
+#               issuer: 'https://token.actions.githubusercontent.com'
+#         ctlog:
+#           url: 'https://rekor.sigstore.dev'
+#
+# ---------------------------------------------------------------------------
+# NOTA EKS (Amazon ECR):  agregue credentials.providers: [amazon] y
+#   otorgue a la ServiceAccount del admission controller permisos IRSA
+#   (ecr:GetAuthorizationToken, ecr:BatchGetImage).
+# NOTA GKE (Artifact Registry): agregue credentials.providers: [google] y
+#   habilite Workload Identity en el pod del admission controller.
+# ---------------------------------------------------------------------------

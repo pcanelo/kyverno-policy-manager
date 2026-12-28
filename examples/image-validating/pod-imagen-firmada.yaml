@@ -1,0 +1,16 @@
+# Pod cuya imagen pertenece al registro vigilado por verify-cosign-signature.
+# Resultado esperado:
+#   - Si la imagen está firmada con la clave Cosign esperada -> admitido.
+#   - Si no está firmada o la firma no coincide -> rechazado (Deny).
+# Ajuste la imagen al registro/clave de su organización.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app-firmada
+  namespace: default
+  labels:
+    team: plataforma
+spec:
+  containers:
+    - name: app
+      image: ghcr.io/mi-organizacion/mi-app:v1.0.0

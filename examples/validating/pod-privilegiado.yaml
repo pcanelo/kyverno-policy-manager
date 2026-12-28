@@ -1,0 +1,15 @@
+# Pod que VIOLA la política disallow-privileged-containers.
+# Resultado esperado: el Admission Controller rechaza la creación (Deny).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-privilegiado
+  namespace: default
+  labels:
+    team: plataforma
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27
+      securityContext:
+        privileged: true

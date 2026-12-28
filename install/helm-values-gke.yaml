@@ -1,0 +1,57 @@
+# values de Helm para instalar Kyverno en Google GKE en modo High Availability.
+# Uso:
+#   helm install kyverno kyverno/kyverno -n kyverno --create-namespace \
+#     -f install/helm-values-gke.yaml
+#
+# Requiere Kyverno 1.20 o superior (chart que incluye los tipos CEL de
+# policies.kyverno.io/v1).
+
+# -------------------------------------------------------------------------
+# High Availability: 3 réplicas por controlador y anti-afinidad por nodo.
+# -------------------------------------------------------------------------
+admissionController:
+  replicas: 3
+  antiAffinity:
+    enabled: true
+  podDisruptionBudget:
+    minAvailable: 1
+  # En GKE, use Workload Identity si va a usar ImageValidatingPolicy contra
+  # Artifact Registry con credentials.providers: [google].
+  serviceAccount:
+    annotations:
+      # iam.gke.io/gcp-service-account: kyverno-ar-read@<PROJECT_ID>.iam.gserviceaccount.com
+      {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+
+backgroundController:
+  replicas: 2
+  antiAffinity:
+    enabled: true
+
+reportsController:
+  replicas: 2
+  antiAffinity:
+    enabled: true
+
+cleanupController:
+  replicas: 2
+  antiAffinity:
+    enabled: true
+
+# -------------------------------------------------------------------------
+# Notas específicas de GKE:
+# - En GKE Autopilot y en clústeres privados, el plano de control accede al
+#   webhook a través de un firewall gestionado por Google. Para clústeres
+#   privados debe crear una regla de firewall que permita el tráfico desde el
+#   rango del plano de control hacia el puerto 9443 del admission controller;
+#   de lo contrario los webhooks fallarán (timeouts).
+# - GKE Autopilot impone límites de recursos: ajuste requests/limits a las
+#   clases de cómputo permitidas si usa Autopilot.
+# - Distribuya los nodos en varias zonas (clúster regional) para que la
+#   anti-afinidad garantice disponibilidad ante la caída de una zona.
+# -------------------------------------------------------------------------

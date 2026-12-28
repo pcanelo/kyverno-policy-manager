@@ -1,0 +1,11 @@
+# Pod que VIOLA la política require-team-label (no declara el label 'team').
+# Resultado esperado: el Admission Controller rechaza la creación (Deny).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-sin-team
+  namespace: default
+spec:
+  containers:
+    - name: nginx
+      image: nginx:1.27

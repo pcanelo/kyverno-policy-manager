@@ -1,0 +1,34 @@
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: add-managed-by-label
+  annotations:
+    policies.kyverno.io/title: Agregar label managed-by a Deployments
+    policies.kyverno.io/category: Buenas prácticas
+    policies.kyverno.io/severity: low
+    policies.kyverno.io/description: >-
+      Agrega automáticamente el label "managed-by: kyverno" a los Deployments
+      que no lo tengan definido.
+spec:
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ['apps']
+        apiVersions: ['v1']
+        operations: ['CREATE', 'UPDATE']
+        resources: ['deployments']
+  matchConditions:
+    - name: label-managed-by-ausente
+      expression: >-
+        !has(object.metadata.labels) ||
+        !('managed-by' in object.metadata.labels)
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >
+          Object{
+            metadata: Object.metadata{
+              labels: Object.metadata.labels{
+                "managed-by": "kyverno"
+              }
+            }
+          }
